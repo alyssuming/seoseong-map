@@ -148,7 +148,7 @@ footer a{color:inherit}
    type: food(밥) · cafe(커피) · etc(스마일)
    area: 신촌 · 이대 · 대흥 · 홍대 · 합정 · 기타   (장소 유형과 별개)
    station: 가까운 역과 도보 시간 / address: 주소 (선택)
-   dateDisplay(선택): "day" 정확한 날짜 · "month" 연월만 · "hidden" 표시 안 함
+   dateDisplay(선택): "day" 정확한 날짜 · "month" 연월만(date는 "YYYY-MM") · "hidden" 표시 안 함(date 없이 방문 순서대로)
    교회처럼 고정적으로 가는 곳은 넣지 않아요. */
 const SETTINGS = {dateDisplay:"day"};
 const PLACES = [
@@ -171,14 +171,14 @@ const LAT0=37.56,LNG0=126.92,CS=Math.cos(LAT0*Math.PI/180),KM=111320/2;
 const proj=(lat,lng)=>[(lng-LNG0)*CS*KM,(LAT0-lat)*KM];
 const pd=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
 const ORD=["첫","두","세","네","다섯","여섯","일곱","여덟","아홉","열"];
-function dlabel(p,v,i){const m=p.dateDisplay||SETTINGS.dateDisplay,t=pd(v.date);
+function dlabel(p,v,i){const m=!v.date?"hidden":(p.dateDisplay||SETTINGS.dateDisplay),t=pd(v.date);
   if(m==="hidden")return `${ORD[i]?ORD[i]+" 번째":(i+1)+"번째"} 방문`;
   if(m==="month")return `${t.getFullYear()}년 ${t.getMonth()+1}월`;
   return `${t.getFullYear()}.${String(t.getMonth()+1).padStart(2,"0")}.${String(t.getDate()).padStart(2,"0")} (${"일월화수목금토"[t.getDay()]})`}
 const okReel=u=>/^https:\/\/(www\.)?instagram\.com\//.test(String(u||""));
 
-const data=PLACES.map((p,i)=>({...p,id:i,visits:[...(p.visits||[])].sort((a,b)=>a.date<b.date?-1:1)}));
-const last=p=>p.visits.length?p.visits[p.visits.length-1].date:"";
+const data=PLACES.map((p,i)=>({...p,id:i,visits:(p.visits||[]).every(v=>v.date)?[...p.visits].sort((a,b)=>a.date<b.date?-1:1):[...(p.visits||[])]}));
+const last=p=>p.visits.length?(p.visits[p.visits.length-1].date||""):"";
 let area=null;const kinds=new Set();let sel=null;
 
 /* 핀 모양: 1회 원, 2회 이상 별 · 색은 동네 */
