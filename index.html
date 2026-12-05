@@ -121,6 +121,8 @@ footer a{color:inherit}
 .info dt{color:var(--sub)}
 .info dd{margin:0}
 .memo{margin:12px 0 0;font-size:14px}
+.kk{display:inline-flex;align-items:center;gap:4px;height:44px;margin-top:4px;font-size:14px;font-weight:500;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.kk:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .vh{margin:20px 0 0;font-size:13px;color:var(--sub);font-weight:500}
 .vis{list-style:none;margin:4px 0 0;padding:0}
 .vis li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line)}
@@ -166,6 +168,7 @@ footer a{color:inherit}
          새 종류가 필요하면 CATS에 아이콘과 함께 추가해요. 없는 종류는 '그 외'로 보여요.
    area: 신촌 · 이대 · 대흥 · 홍대 · 합정 · 기타   (장소 유형과 별개)
    station: 가까운 역과 도보 시간 / address: 주소 (선택)
+   kakao: 카카오맵 장소 ID 숫자 (선택). 없으면 이름과 좌표로 카카오맵을 열어요
    dateDisplay(선택): "day" 정확한 날짜 · "month" 연월만(date는 "YYYY-MM") · "hidden" 표시 안 함(date 없이 방문 순서대로)
    교회처럼 고정적으로 가는 곳은 넣지 않아요. */
 const SETTINGS = {dateDisplay:"day"};
@@ -200,6 +203,7 @@ function dlabel(p,v,i){const m=!v.date?"hidden":(p.dateDisplay||SETTINGS.dateDis
   if(m==="hidden")return `${ORD[i]?ORD[i]+" 번째":(i+1)+"번째"} 방문`;
   if(m==="month")return `${t.getFullYear()}년 ${t.getMonth()+1}월`;
   return `${t.getFullYear()}.${String(t.getMonth()+1).padStart(2,"0")}.${String(t.getDate()).padStart(2,"0")} (${"일월화수목금토"[t.getDay()]})`}
+const kakaoUrl=p=>/^\d{3,15}$/.test(String(p.kakao||""))?`https://place.map.kakao.com/${p.kakao}`:`https://map.kakao.com/link/map/${encodeURIComponent(String(p.name).replace(/,/g," "))},${Number(p.lat)},${Number(p.lng)}`;
 const okReel=u=>/^https:\/\/(www\.)?instagram\.com\//.test(String(u||""));
 
 const data=PLACES.map((p,i)=>({...p,id:i,visits:(p.visits||[]).every(v=>v.date)?[...p.visits].sort((a,b)=>a.date<b.date?-1:1):[...(p.visits||[])]}));
@@ -314,6 +318,7 @@ function openP(id){const p=data.find(x=>x.id===id);if(!p)return;sel=id;draw();la
   sheet.innerHTML=`<div class="grab"></div><div class="hd">${badge(p)}<div><h3 id="pn">${esc(p.name)}</h3><p>${esc(p.area)} · ${esc(cat(p.type).l)}</p></div><button class="x" aria-label="닫기"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
    <dl class="info">${p.station?`<dt>가까운 역</dt><dd>${esc(p.station)}</dd>`:""}${p.address?`<dt>주소</dt><dd>${esc(p.address)}</dd>`:""}<dt>방문</dt><dd>${n}번${n>1?" · 재방문":""}</dd></dl>
    ${p.memo?`<p class="memo">${esc(p.memo)}</p>`:""}
+   <a class="kk" href="${esc(kakaoUrl(p))}" target="_blank" rel="noopener">카카오맵에서 보기 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2h6v6M10 2L3 9"/></svg></a>
    <p class="vh">방문 기록</p><ul class="vis">${p.visits.map((v,i)=>({v,i})).reverse().map(({v,i})=>`<li><span class="dt">${esc(dlabel(p,v,i))}${v.note?`<span class="vn">${esc(v.note)}</span>`:""}</span>${okReel(v.reel)?`<a class="rl" href="${esc(v.reel)}" target="_blank" rel="noopener">릴스 보기 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 2h6v6M10 2L3 9"/></svg></a>`:`<span class="rl no">릴스 준비 중</span>`}</li>`).join("")}</ul>`;
   sheet.classList.add("open");scrim.classList.add("open");sheet.querySelector(".x").onclick=closeP;sheet.querySelector(".x").focus({preventScroll:true})}
 function closeP(){if(sel===null)return;sel=null;sheet.classList.remove("open");scrim.classList.remove("open");draw();lastFocus?.focus?.({preventScroll:true})}
