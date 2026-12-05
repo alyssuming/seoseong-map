@@ -168,7 +168,7 @@ footer a{color:inherit}
          새 종류가 필요하면 CATS에 아이콘과 함께 추가해요. 없는 종류는 '그 외'로 보여요.
    area: 신촌 · 이대 · 대흥 · 홍대 · 합정 · 기타   (장소 유형과 별개)
    station: 가까운 역과 도보 시간 / address: 주소 (선택)
-   kakao: 카카오맵 장소 ID 숫자 (선택). 없으면 이름과 좌표로 카카오맵을 열어요
+   kakao: 카카오맵 장소 ID 숫자 또는 kko.to 공유 링크 (선택). 없으면 이름과 좌표로 카카오맵을 열어요
    dateDisplay(선택): "day" 정확한 날짜 · "month" 연월만(date는 "YYYY-MM") · "hidden" 표시 안 함(date 없이 방문 순서대로)
    교회처럼 고정적으로 가는 곳은 넣지 않아요. */
 const SETTINGS = {dateDisplay:"day"};
@@ -203,7 +203,7 @@ function dlabel(p,v,i){const m=!v.date?"hidden":(p.dateDisplay||SETTINGS.dateDis
   if(m==="hidden")return `${ORD[i]?ORD[i]+" 번째":(i+1)+"번째"} 방문`;
   if(m==="month")return `${t.getFullYear()}년 ${t.getMonth()+1}월`;
   return `${t.getFullYear()}.${String(t.getMonth()+1).padStart(2,"0")}.${String(t.getDate()).padStart(2,"0")} (${"일월화수목금토"[t.getDay()]})`}
-const kakaoUrl=p=>/^\d{3,15}$/.test(String(p.kakao||""))?`https://place.map.kakao.com/${p.kakao}`:`https://map.kakao.com/link/map/${encodeURIComponent(String(p.name).replace(/,/g," "))},${Number(p.lat)},${Number(p.lng)}`;
+const kakaoUrl=p=>/^\d{3,15}$/.test(String(p.kakao||""))?`https://place.map.kakao.com/${p.kakao}`:/^https:\/\/kko\.to\/[\w-]+$/.test(String(p.kakao||""))?p.kakao:`https://map.kakao.com/link/map/${encodeURIComponent(String(p.name).replace(/,/g," "))},${Number(p.lat)},${Number(p.lng)}`;
 const okReel=u=>/^https:\/\/(www\.)?instagram\.com\//.test(String(u||""));
 
 const data=PLACES.map((p,i)=>({...p,id:i,visits:(p.visits||[]).every(v=>v.date)?[...p.visits].sort((a,b)=>a.date<b.date?-1:1):[...(p.visits||[])]}));
