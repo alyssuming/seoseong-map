@@ -89,6 +89,11 @@ h2{margin:0 0 4px;font-size:17px;font-weight:600;letter-spacing:-.01em}
 .seg button::after{content:"";position:absolute;inset:-6px 0}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
 .seg button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.ym{display:flex;gap:8px;margin:0 0 8px}
+.ym select{height:40px;border:0;border-radius:8px;background:var(--off);color:var(--ink);font:inherit;font-size:16px;font-weight:500;padding:0 32px 0 12px;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2377736E' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;cursor:pointer}
+.ym select:disabled{color:var(--sub);cursor:default}
+.ym select:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .dh{list-style:none;padding:20px 0 6px;font-size:13px;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .dh:first-child{padding-top:12px}
 .list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
@@ -144,6 +149,7 @@ footer a{color:inherit}
 <section>
 <div class="lh"><h2>목록</h2><div class="seg" id="seg" role="group" aria-label="목록 보기"><button data-v="place" aria-pressed="true">장소별</button><button data-v="date" aria-pressed="false">날짜별</button></div></div>
 <p class="sort" id="sortNote">최근에 다녀온 순서</p>
+<div class="ym" id="ym" hidden><label class="sr" for="yy">연도</label><select id="yy"></select><label class="sr" for="mm">월</label><select id="mm"></select></div>
 <ul class="list" id="list"></ul>
 </section>
 <footer>지도 데이터 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · Overture Maps</footer>
@@ -197,7 +203,7 @@ const okReel=u=>/^https:\/\/(www\.)?instagram\.com\//.test(String(u||""));
 
 const data=PLACES.map((p,i)=>({...p,id:i,visits:(p.visits||[]).every(v=>v.date)?[...p.visits].sort((a,b)=>a.date<b.date?-1:1):[...(p.visits||[])]}));
 const last=p=>p.visits.length?(p.visits[p.visits.length-1].date||""):"";
-let area=null;const kinds=new Set();let sel=null,view="place";
+let area=null;const kinds=new Set();let sel=null,view="place",YY="",MM="";
 
 /* 핀 모양: 1회 원, 2회 이상 별 · 색은 동네 */
 /* 재방문 표시: "ring" 바깥 링 · "dots" 아래 점 · "square" 둥근 사각형 */
@@ -213,7 +219,11 @@ const mark=p=>shape(p)+glyph(p,.76);
 const badge=p=>`<svg class="b" viewBox="-22 -22 44 44" aria-hidden="true"><g class="pin">${mark(p)}</g></svg>`;
 
 const svg=document.getElementById("svg"),baseG=document.getElementById("base"),ov=document.getElementById("ov");
-const vis=()=>data.filter(p=>(!area||p.area===area)&&(!kinds.size||kinds.has(CATS[p.type]?p.type:"etc")));
+/* 날짜를 공개한 방문만 날짜별 보기·연월 선택에 쓰여요 */
+const shownDates=p=>(p.dateDisplay||SETTINGS.dateDisplay)==="hidden"?[]:p.visits.map(v=>v.date).filter(Boolean);
+const inPeriod=d=>(!YY||d.slice(0,4)===YY)&&(!MM||d.slice(5,7)===MM);
+const periodOn=()=>view==="date"&&(YY||MM);
+const vis=()=>data.filter(p=>(!area||p.area===area)&&(!kinds.size||kinds.has(CATS[p.type]?p.type:"etc"))&&(!periodOn()||shownDates(p).some(inPeriod)));
 
 /* 보기 범위 */
 let BND=[-4900,-4500,4100,3550];
@@ -317,11 +327,12 @@ function render(){
   const row=(p,sub)=>`<li><button class="row" data-id="${p.id}">${badge(p)}<span><span class="n">${esc(p.name)}</span><span class="s">${sub}</span></span><svg class="ch" viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button></li>`;
   const none=`<li class="none">${data.length?"조건에 맞는 곳이 아직 없어요.":"아직 기록 전이에요."}</li>`;
   document.getElementById("sortNote").textContent=view==="date"?"다녀온 날짜별로 모아 봐요":"최근에 다녀온 순서";
+  ymUI();
   if(view==="date"){
     /* 날짜를 공개한 방문만, 공개 방식(일자·연월)에 맞춰 묶어요 */
     const g=new Map();
     ps.forEach(p=>{const m=p.dateDisplay||SETTINGS.dateDisplay;if(m==="hidden")return;
-      p.visits.forEach((v,i)=>{if(!v.date)return;const key=m==="month"?String(v.date).slice(0,7):v.date;
+      p.visits.forEach((v,i)=>{if(!v.date||!inPeriod(v.date))return;const key=m==="month"?String(v.date).slice(0,7):v.date;
         if(!g.has(key))g.set(key,{label:dlabel(p,v,i),items:[]});g.get(key).items.push({p,i})})});
     const keys=[...g.keys()].sort((a,b)=>a<b?1:-1);
     listEl.innerHTML=keys.length?keys.map(k=>`<li class="dh">${esc(g.get(k).label)}</li>`+g.get(k).items.map(({p,i})=>row(p,`${esc(p.area)} · ${esc(cat(p.type).l)}${p.visits.length>1?` · ${i+1}번째 방문`:""}`)).join("")).join(""):none;
@@ -332,6 +343,18 @@ function render(){
 listEl.onclick=e=>{const b=e.target.closest(".row");if(!b)return;const p=data.find(x=>x.id===+b.dataset.id);if(!p)return;
   const[x,y]=proj(p.lat,p.lng);vb=clampV(fit({x:x-450,y:y-450,w:900,h:900}));openP(p.id)};
 
+/* 연·월 선택 */
+const yyEl=document.getElementById("yy"),mmEl=document.getElementById("mm"),ymEl=document.getElementById("ym");
+function ymUI(){ymEl.hidden=view!=="date";if(ymEl.hidden)return;
+  const ds=data.flatMap(shownDates),ys=[...new Set(ds.map(d=>d.slice(0,4)))].sort().reverse();
+  if(YY&&!ys.includes(YY)){YY="";MM=""}
+  yyEl.innerHTML=`<option value="">전체 연도</option>`+ys.map(y=>`<option value="${esc(y)}"${y===YY?" selected":""}>${esc(y)}년</option>`).join("");
+  const ms=YY?[...new Set(ds.filter(d=>d.startsWith(YY)&&d.length>=7).map(d=>d.slice(5,7)))].sort():[];
+  if(MM&&!ms.includes(MM))MM="";
+  mmEl.innerHTML=`<option value="">전체 월</option>`+ms.map(m=>`<option value="${esc(m)}"${m===MM?" selected":""}>${Number(m)}월</option>`).join("");
+  mmEl.disabled=!YY}
+yyEl.onchange=()=>{YY=yyEl.value;MM="";render()};
+mmEl.onchange=()=>{MM=mmEl.value;render()};
 document.getElementById("seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;view=b.dataset.v;document.querySelectorAll("#seg button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()};
 filters();vb=clampV(fit(home()));render();
 }
