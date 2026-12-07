@@ -176,8 +176,50 @@ footer a{color:inherit}
    kakao: 카카오맵 장소 ID 숫자 또는 kko.to 공유 링크 (선택). 없으면 이름과 좌표로 카카오맵을 열어요
    dateDisplay(선택): "day" 정확한 날짜 · "month" 연월만(date는 "YYYY-MM") · "hidden" 표시 안 함(date 없이 방문 순서대로)
    교회처럼 고정적으로 가는 곳은 넣지 않아요. */
-const SETTINGS = {dateDisplay:"day"};
+const SETTINGS = {"dateDisplay":"month"};
 const PLACES = [
+ {
+  "name": "카밀드",
+  "type": "food",
+  "area": "대흥",
+  "station": "대흥역 4번 출구 도보 3분",
+  "address": "서울 마포구 광성로 42-1",
+  "lat": 37.549592,
+  "lng": 126.937668,
+  "visits": [
+   {
+    "date": "2026-12"
+   }
+  ]
+ },
+ {
+  "name": "버터앤쉘터",
+  "type": "cafe",
+  "area": "신촌",
+  "station": "신촌역 3번 출구 도보 8분",
+  "address": "서울 서대문구 명물길 42",
+  "lat": 37.558415,
+  "lng": 126.938977,
+  "visits": [
+   {
+    "date": "2026-12"
+   }
+  ]
+ },
+ {
+  "name": "황금잉어빵",
+  "type": "dessert",
+  "area": "이대",
+  "address": "이대 정문 가는 길",
+  "memo": "겨울에는 지나칠 수 없는 황금잉어빵",
+  "lat": 37.55935,
+  "lng": 126.94598,
+  "visits": [
+   {
+    "date": "2026-12"
+   }
+  ]
+ }
 ];
 /* ─────────────────────────────────────────────── */
 
